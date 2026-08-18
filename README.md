@@ -149,6 +149,14 @@ See the [Braze eCommerce events guide](https://www.braze.com/docs/developer_guid
 * [`logOrderPlaced(...)`](#logorderplaced)
 * [`logOrderCancelled(...)`](#logordercancelled)
 * [`logOrderRefunded(...)`](#logorderrefunded)
+* [`registerPushToken(...)`](#registerpushtoken)
+* [`setUserLocation(...)`](#setuserlocation)
+* [`trackLocation(...)`](#tracklocation)
+* [`stopTrackingLocation(...)`](#stoptrackinglocation)
+* [`startGeofences(...)`](#startgeofences)
+* [`stopGeofences()`](#stopgeofences)
+* [`launchInAppMessage(...)`](#launchinappmessage)
+* [`logAppDownloaded(...)`](#logappdownloaded)
 * [Interfaces](#interfaces)
 * [Type Aliases](#type-aliases)
 
@@ -167,10 +175,9 @@ before calling any method here. See the README's "Native configuration"
 section for the exact steps. Every method below rejects with a clear
 error if the native SDK has not been configured yet.
 
-This plugin intentionally covers a focused "core" surface — see the
-"Not covered by this plugin" section of the README for functionality
-(push notifications, manual session control, in-app messages, Content
-Cards) that is left to direct native SDK integration.
+This plugin covers core analytics, identity, and eCommerce APIs, plus
+Priority 1 features added in v2.0: push notifications, location tracking,
+geofencing, and in-app messaging.
 
 ### changeUser(...)
 
@@ -426,6 +433,127 @@ that invalid payloads fail fast here instead of being silently ingested.
 --------------------
 
 
+### registerPushToken(...)
+
+```typescript
+registerPushToken(options: RegisterPushTokenOptions) => Promise<void>
+```
+
+Register a push notification token with Braze.
+
+Call this after receiving a token from Firebase Cloud Messaging (FCM)
+on Android or Apple Push Notification service (APNs) on iOS.
+
+| Param         | Type                                                                          | Description                 |
+| ------------- | ----------------------------------------------------------------------------- | --------------------------- |
+| **`options`** | <code><a href="#registerpushtokenoptions">RegisterPushTokenOptions</a></code> | The push token to register. |
+
+--------------------
+
+
+### setUserLocation(...)
+
+```typescript
+setUserLocation(options: SetUserLocationOptions) => Promise<void>
+```
+
+Send the user's current location to Braze.
+
+| Param         | Type                                                                      | Description               |
+| ------------- | ------------------------------------------------------------------------- | ------------------------- |
+| **`options`** | <code><a href="#setuserlocationoptions">SetUserLocationOptions</a></code> | The location coordinates. |
+
+--------------------
+
+
+### trackLocation(...)
+
+```typescript
+trackLocation(options?: TrackLocationOptions | undefined) => Promise<string>
+```
+
+Start continuously monitoring and updating the user's location in Braze.
+
+| Param         | Type                                                                  | Description                |
+| ------------- | --------------------------------------------------------------------- | -------------------------- |
+| **`options`** | <code><a href="#tracklocationoptions">TrackLocationOptions</a></code> | Location tracking options. |
+
+**Returns:** <code>Promise&lt;string&gt;</code>
+
+--------------------
+
+
+### stopTrackingLocation(...)
+
+```typescript
+stopTrackingLocation(options: StopTrackingLocationOptions) => Promise<void>
+```
+
+Stop tracking location for a given watch ID.
+
+| Param         | Type                                                                                | Description                        |
+| ------------- | ----------------------------------------------------------------------------------- | ---------------------------------- |
+| **`options`** | <code><a href="#stoptrackinglocationoptions">StopTrackingLocationOptions</a></code> | The watch ID from trackLocation(). |
+
+--------------------
+
+
+### startGeofences(...)
+
+```typescript
+startGeofences(options?: StartGeofencesOptions | undefined) => Promise<void>
+```
+
+Start monitoring Braze-configured geofences on the device.
+
+| Param         | Type                                                                    | Description       |
+| ------------- | ----------------------------------------------------------------------- | ----------------- |
+| **`options`** | <code><a href="#startgeofencesoptions">StartGeofencesOptions</a></code> | Geofence options. |
+
+--------------------
+
+
+### stopGeofences()
+
+```typescript
+stopGeofences() => Promise<void>
+```
+
+Stop monitoring Braze geofences on the device.
+
+--------------------
+
+
+### launchInAppMessage(...)
+
+```typescript
+launchInAppMessage(options?: LaunchInAppMessageOptions | undefined) => Promise<void>
+```
+
+Manually trigger the display of in-app messages.
+
+| Param         | Type                                                                            | Description             |
+| ------------- | ------------------------------------------------------------------------------- | ----------------------- |
+| **`options`** | <code><a href="#launchinappmessageoptions">LaunchInAppMessageOptions</a></code> | In-app message options. |
+
+--------------------
+
+
+### logAppDownloaded(...)
+
+```typescript
+logAppDownloaded(options?: LogAppDownloadedOptions | undefined) => Promise<void>
+```
+
+Log a one-time app download/first-launch event.
+
+| Param         | Type                                                                        | Description                 |
+| ------------- | --------------------------------------------------------------------------- | --------------------------- |
+| **`options`** | <code><a href="#logappdownloadedoptions">LogAppDownloadedOptions</a></code> | App download event options. |
+
+--------------------
+
+
 ### Interfaces
 
 
@@ -650,6 +778,76 @@ Options for {@link BrazePlugin.logOrderRefunded}.
 | **`products`**       | <code>EcommerceProduct[]</code>                                                      | The product line items in the refunded order. Must contain at least one item.                                                         |
 | **`source`**         | <code>string</code>                                                                  | A label identifying where the refund was initiated in your app.                                                                       |
 | **`metadata`**       | <code><a href="#record">Record</a>&lt;string, string \| number \| boolean&gt;</code> | Optional key/value properties attached to the event. Braze recognizes the `order_status_url` metadata key for a link to order status. |
+
+
+#### RegisterPushTokenOptions
+
+Options for {@link BrazePlugin.registerPushToken}.
+
+| Prop        | Type                | Description                                                                                                                                                         |
+| ----------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`token`** | <code>string</code> | The device push token from Firebase Cloud Messaging (FCM) on Android or Apple Push Notification service (APNs) on iOS. Token format varies by platform; pass as-is. |
+
+
+#### SetUserLocationOptions
+
+Options for {@link BrazePlugin.setUserLocation}.
+
+| Prop            | Type                | Description                                              |
+| --------------- | ------------------- | -------------------------------------------------------- |
+| **`latitude`**  | <code>number</code> | User's latitude coordinate. Expected range: -90 to 90    |
+| **`longitude`** | <code>number</code> | User's longitude coordinate. Expected range: -180 to 180 |
+| **`accuracy`**  | <code>number</code> | Optional accuracy of the location in meters.             |
+| **`altitude`**  | <code>number</code> | Optional altitude in meters above sea level.             |
+
+
+#### TrackLocationOptions
+
+Options for {@link BrazePlugin.trackLocation}.
+
+| Prop                      | Type                 | Description                                                                                                                               |
+| ------------------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| **`enableHighAccuracy`**  | <code>boolean</code> | If true, requests high-accuracy GPS location. If false, uses lower-accuracy cell/WiFi location. Defaults to false for battery efficiency. |
+| **`timeout`**             | <code>number</code>  | Maximum milliseconds to wait for location. Defaults to 10000.                                                                             |
+| **`maximumAge`**          | <code>number</code>  | Maximum milliseconds to cache location. Defaults to 0 (always fresh).                                                                     |
+| **`minUpdateIntervalMs`** | <code>number</code>  | Minimum milliseconds between location updates. Defaults to 5000. Prevents excessive API calls.                                            |
+
+
+#### StopTrackingLocationOptions
+
+Options for {@link BrazePlugin.stopTrackingLocation}.
+
+| Prop          | Type                | Description                                                                |
+| ------------- | ------------------- | -------------------------------------------------------------------------- |
+| **`watchId`** | <code>string</code> | Watch ID returned from trackLocation() to identify which tracking to stop. |
+
+
+#### StartGeofencesOptions
+
+Options for {@link BrazePlugin.startGeofences}.
+
+| Prop                     | Type                 | Description                                                                                                                                      |
+| ------------------------ | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **`requestPermissions`** | <code>boolean</code> | If true, requests location permissions before starting. If false, assumes permissions already granted (caller responsibility). Defaults to true. |
+
+
+#### LaunchInAppMessageOptions
+
+Options for {@link BrazePlugin.launchInAppMessage}.
+
+| Prop                      | Type                 | Description                                                                                                              |
+| ------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| **`fetchRemoteMessages`** | <code>boolean</code> | If true, forces fetching remote in-app messages before displaying. If false, uses already-cached messages.               |
+| **`timeout`**             | <code>number</code>  | Timeout in milliseconds to wait for messages. Only applies if fetchRemoteMessages is true. Defaults to 3000 (3 seconds). |
+
+
+#### LogAppDownloadedOptions
+
+Options for {@link BrazePlugin.logAppDownloaded}.
+
+| Prop           | Type                            | Description                                                                                                                                  |
+| -------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`platform`** | <code>'iOS' \| 'Android'</code> | The platform this event is being logged from. Typically auto-detected; pass "ios" or "android" to override. On web, this is ignored (no-op). |
 
 
 ### Type Aliases

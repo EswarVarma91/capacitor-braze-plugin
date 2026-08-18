@@ -611,6 +611,123 @@ export interface SetUserProfileOptions {
 }
 
 /**
+ * Options for {@link BrazePlugin.registerPushToken}.
+ */
+export interface RegisterPushTokenOptions {
+  /**
+   * The device push token from Firebase Cloud Messaging (FCM) on Android
+   * or Apple Push Notification service (APNs) on iOS.
+   * Token format varies by platform; pass as-is.
+   */
+  token: string;
+}
+
+/**
+ * Options for {@link BrazePlugin.setUserLocation}.
+ */
+export interface SetUserLocationOptions {
+  /**
+   * User's latitude coordinate. Expected range: -90 to 90
+   */
+  latitude: number;
+
+  /**
+   * User's longitude coordinate. Expected range: -180 to 180
+   */
+  longitude: number;
+
+  /**
+   * Optional accuracy of the location in meters.
+   */
+  accuracy?: number;
+
+  /**
+   * Optional altitude in meters above sea level.
+   */
+  altitude?: number;
+}
+
+/**
+ * Options for {@link BrazePlugin.trackLocation}.
+ */
+export interface TrackLocationOptions {
+  /**
+   * If true, requests high-accuracy GPS location.
+   * If false, uses lower-accuracy cell/WiFi location.
+   * Defaults to false for battery efficiency.
+   */
+  enableHighAccuracy?: boolean;
+
+  /**
+   * Maximum milliseconds to wait for location. Defaults to 10000.
+   */
+  timeout?: number;
+
+  /**
+   * Maximum milliseconds to cache location. Defaults to 0 (always fresh).
+   */
+  maximumAge?: number;
+
+  /**
+   * Minimum milliseconds between location updates. Defaults to 5000.
+   * Prevents excessive API calls.
+   */
+  minUpdateIntervalMs?: number;
+}
+
+/**
+ * Options for {@link BrazePlugin.stopTrackingLocation}.
+ */
+export interface StopTrackingLocationOptions {
+  /**
+   * Watch ID returned from trackLocation() to identify which tracking to stop.
+   */
+  watchId: string;
+}
+
+/**
+ * Options for {@link BrazePlugin.startGeofences}.
+ */
+export interface StartGeofencesOptions {
+  /**
+   * If true, requests location permissions before starting.
+   * If false, assumes permissions already granted (caller responsibility).
+   * Defaults to true.
+   */
+  requestPermissions?: boolean;
+}
+
+/**
+ * Options for {@link BrazePlugin.launchInAppMessage}.
+ */
+export interface LaunchInAppMessageOptions {
+  /**
+   * If true, forces fetching remote in-app messages before displaying.
+   * If false, uses already-cached messages.
+   */
+  fetchRemoteMessages?: boolean;
+
+  /**
+   * Timeout in milliseconds to wait for messages.
+   * Only applies if fetchRemoteMessages is true.
+   * Defaults to 3000 (3 seconds).
+   */
+  timeout?: number;
+}
+
+/**
+ * Options for {@link BrazePlugin.logAppDownloaded}.
+ */
+export interface LogAppDownloadedOptions {
+  /**
+   * The platform this event is being logged from.
+   * Typically auto-detected; pass "ios" or "android" to override.
+   * On web, this is ignored (no-op).
+   */
+  platform?: 'iOS' | 'Android';
+}
+
+/**
  * Capacitor plugin that wraps the core analytics and user identity APIs of
  * the native Braze SDKs (Android and iOS).
  *
@@ -621,10 +738,9 @@ export interface SetUserProfileOptions {
  * section for the exact steps. Every method below rejects with a clear
  * error if the native SDK has not been configured yet.
  *
- * This plugin intentionally covers a focused "core" surface — see the
- * "Not covered by this plugin" section of the README for functionality
- * (push notifications, manual session control, in-app messages, Content
- * Cards) that is left to direct native SDK integration.
+ * This plugin covers core analytics, identity, and eCommerce APIs, plus
+ * Priority 1 features added in v2.0: push notifications, location tracking,
+ * geofencing, and in-app messaging.
  */
 export interface BrazePlugin {
   /**
@@ -912,4 +1028,125 @@ export interface BrazePlugin {
    * });
    */
   logOrderRefunded(options: OrderRefundedOptions): Promise<void>;
+
+  /**
+   * Register a push notification token with Braze.
+   *
+   * Call this after receiving a token from Firebase Cloud Messaging (FCM)
+   * on Android or Apple Push Notification service (APNs) on iOS.
+   *
+   * @param options The push token to register.
+   * @throws If `token` is empty, or if the native Braze SDK has not
+   * been configured natively yet.
+   *
+   * @example
+   * import { PushNotifications } from '@capacitor/push-notifications';
+   * import { Braze } from 'capacitor-braze-plugin';
+   *
+   * PushNotifications.addListener('registration', async (event) => {
+   *   await Braze.registerPushToken({ token: event.value });
+   * });
+   */
+  registerPushToken(options: RegisterPushTokenOptions): Promise<void>;
+
+  /**
+   * Send the user's current location to Braze.
+   *
+   * @param options The location coordinates.
+   * @throws If latitude or longitude is out of valid range, or if the native
+   * Braze SDK has not been configured natively yet.
+   *
+   * @example
+   * import { Geolocation } from '@capacitor/geolocation';
+   * import { Braze } from 'capacitor-braze-plugin';
+   *
+   * const position = await Geolocation.getCurrentPosition();
+   * await Braze.setUserLocation({
+   *   latitude: position.coords.latitude,
+   *   longitude: position.coords.longitude,
+   *   accuracy: position.coords.accuracy,
+   * });
+   */
+  setUserLocation(options: SetUserLocationOptions): Promise<void>;
+
+  /**
+   * Start continuously monitoring and updating the user's location in Braze.
+   *
+   * @param options Location tracking options.
+   * @returns A watch ID to pass to `stopTrackingLocation()` to stop tracking.
+   * @throws If permissions are not granted or if the native Braze SDK has not
+   * been configured natively yet.
+   *
+   * @example
+   * const watchId = await Braze.trackLocation({
+   *   enableHighAccuracy: false,
+   *   minUpdateIntervalMs: 60000,
+   * });
+   *
+   * // Later, stop tracking:
+   * await Braze.stopTrackingLocation({ watchId });
+   */
+  trackLocation(options?: TrackLocationOptions): Promise<string>;
+
+  /**
+   * Stop tracking location for a given watch ID.
+   *
+   * @param options The watch ID from trackLocation().
+   * @throws If the watch ID is invalid or if the native Braze SDK has not
+   * been configured natively yet.
+   *
+   * @example
+   * await Braze.stopTrackingLocation({ watchId: 'watch-123' });
+   */
+  stopTrackingLocation(options: StopTrackingLocationOptions): Promise<void>;
+
+  /**
+   * Start monitoring Braze-configured geofences on the device.
+   *
+   * @param options Geofence options.
+   * @throws If location permission is denied or if the native Braze SDK has
+   * not been configured natively yet.
+   *
+   * @example
+   * await Braze.startGeofences({ requestPermissions: true });
+   */
+  startGeofences(options?: StartGeofencesOptions): Promise<void>;
+
+  /**
+   * Stop monitoring Braze geofences on the device.
+   *
+   * @throws If the native Braze SDK has not been configured natively yet.
+   *
+   * @example
+   * await Braze.stopGeofences();
+   */
+  stopGeofences(): Promise<void>;
+
+  /**
+   * Manually trigger the display of in-app messages.
+   *
+   * @param options In-app message options.
+   * @throws If the native Braze SDK has not been configured natively yet.
+   *
+   * @example
+   * await Braze.launchInAppMessage();
+   *
+   * // Or refresh from remote
+   * await Braze.launchInAppMessage({
+   *   fetchRemoteMessages: true,
+   *   timeout: 5000,
+   * });
+   */
+  launchInAppMessage(options?: LaunchInAppMessageOptions): Promise<void>;
+
+  /**
+   * Log a one-time app download/first-launch event.
+   *
+   * @param options App download event options.
+   * @throws If the native Braze SDK has not been configured natively yet.
+   *
+   * @example
+   * await Braze.logAppDownloaded();
+   */
+  logAppDownloaded(options?: LogAppDownloadedOptions): Promise<void>;
 }

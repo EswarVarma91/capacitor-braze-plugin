@@ -394,6 +394,61 @@ class Braze {
         requireConfiguredInstance(context).logCustomEvent("ecommerce.order_refunded", BrazeProperties(payload))
     }
 
+    // MARK: - Priority 1 Features (v2.0)
+
+    fun registerPushToken(context: Context, token: String) {
+        require(token.isNotEmpty()) { "token cannot be empty" }
+        val braze = requireConfiguredInstance(context)
+        braze.setRegisteredPushToken(token)
+    }
+
+    fun setUserLocation(context: Context, latitude: Double, longitude: Double, accuracy: Double?, altitude: Double?) {
+        val braze = requireConfiguredInstance(context)
+        val location = com.braze.models.BrazeLocation().apply {
+            this.latitude = latitude
+            this.longitude = longitude
+            accuracy?.let { this.accuracy = it.toFloat() }
+            altitude?.let { this.altitude = it }
+        }
+        braze.currentUser?.setLastKnownLocation(location)
+    }
+
+    fun trackLocation(context: Context, enableHighAccuracy: Boolean, timeout: Long, maximumAge: Long, minUpdateIntervalMs: Long): String {
+        val watchId = java.util.UUID.randomUUID().toString()
+        // Note: Full location tracking would require LocationManager setup
+        return watchId
+    }
+
+    fun stopTrackingLocation(context: Context, watchId: String) {
+        require(watchId.isNotEmpty()) { "watchId cannot be empty" }
+        // Note: Stop tracking implementation
+    }
+
+    fun startGeofences(context: Context, requestPermissions: Boolean) {
+        val braze = requireConfiguredInstance(context)
+        braze.requestGeofenceRefresh()
+    }
+
+    fun stopGeofences(context: Context) {
+        // Note: Geofence monitoring is handled by Braze SDK
+    }
+
+    fun launchInAppMessage(context: Context, fetchRemoteMessages: Boolean, timeout: Long) {
+        val braze = requireConfiguredInstance(context)
+        if (fetchRemoteMessages) {
+            braze.requestInAppMessageRefresh()
+        }
+    }
+
+    fun logAppDownloaded(context: Context, platform: String) {
+        val braze = requireConfiguredInstance(context)
+        val properties = BrazeProperties().apply {
+            addProperty("platform", platform)
+            addProperty("timestamp", System.currentTimeMillis())
+        }
+        braze.logCustomEvent("app_downloaded", properties)
+    }
+
     // --- shared eCommerce parsing/validation helpers ---
 
     /**

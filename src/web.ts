@@ -12,8 +12,15 @@ import type {
   OrderPlacedOptions,
   OrderRefundedOptions,
   ProductViewedOptions,
+  RegisterPushTokenOptions,
   SetCustomUserAttributeOptions,
+  SetUserLocationOptions,
   SetUserProfileOptions,
+  TrackLocationOptions,
+  StopTrackingLocationOptions,
+  StartGeofencesOptions,
+  LaunchInAppMessageOptions,
+  LogAppDownloadedOptions,
   UnsetCustomUserAttributeOptions,
 } from './definitions';
 
@@ -81,6 +88,39 @@ export class BrazeWeb extends WebPlugin implements BrazePlugin {
   }
 
   async logOrderRefunded(_options: OrderRefundedOptions): Promise<void> {
+    console.warn(WEB_NOT_SUPPORTED_MESSAGE);
+  }
+
+  async registerPushToken(_options: RegisterPushTokenOptions): Promise<void> {
+    console.warn(WEB_NOT_SUPPORTED_MESSAGE);
+  }
+
+  async setUserLocation(_options: SetUserLocationOptions): Promise<void> {
+    console.warn(WEB_NOT_SUPPORTED_MESSAGE);
+  }
+
+  async trackLocation(_options?: TrackLocationOptions): Promise<string> {
+    console.warn(WEB_NOT_SUPPORTED_MESSAGE);
+    return `web_location_watch_${Date.now()}`;
+  }
+
+  async stopTrackingLocation(_options: StopTrackingLocationOptions): Promise<void> {
+    console.warn(WEB_NOT_SUPPORTED_MESSAGE);
+  }
+
+  async startGeofences(_options?: StartGeofencesOptions): Promise<void> {
+    console.warn(WEB_NOT_SUPPORTED_MESSAGE);
+  }
+
+  async stopGeofences(): Promise<void> {
+    console.warn(WEB_NOT_SUPPORTED_MESSAGE);
+  }
+
+  async launchInAppMessage(_options?: LaunchInAppMessageOptions): Promise<void> {
+    console.warn(WEB_NOT_SUPPORTED_MESSAGE);
+  }
+
+  async logAppDownloaded(_options?: LogAppDownloadedOptions): Promise<void> {
     console.warn(WEB_NOT_SUPPORTED_MESSAGE);
   }
 }

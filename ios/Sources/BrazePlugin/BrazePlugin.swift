@@ -24,7 +24,15 @@ public class BrazePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "logCheckoutStarted", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "logOrderPlaced", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "logOrderCancelled", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "logOrderRefunded", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "logOrderRefunded", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "registerPushToken", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setUserLocation", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "trackLocation", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "stopTrackingLocation", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "startGeofences", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "stopGeofences", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "launchInAppMessage", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "logAppDownloaded", returnType: CAPPluginReturnPromise)
     ]
     private let implementation = BrazeBridge()
 
@@ -377,6 +385,122 @@ public class BrazePlugin: CAPPlugin, CAPBridgedPlugin {
                 metadata: call.getObject("metadata")
             )
             try implementation.logOrderRefunded(payload: payload)
+            call.resolve()
+        } catch {
+            call.reject(error.localizedDescription, nil, error)
+        }
+    }
+
+    // MARK: - Priority 1 Features (v2.0)
+
+    @objc func registerPushToken(_ call: CAPPluginCall) {
+        guard let token = call.getString("token"), !token.isEmpty else {
+            call.reject("\"token\" is required")
+            return
+        }
+
+        do {
+            try implementation.registerPushToken(token: token)
+            call.resolve()
+        } catch {
+            call.reject(error.localizedDescription, nil, error)
+        }
+    }
+
+    @objc func setUserLocation(_ call: CAPPluginCall) {
+        guard let latitude = call.getDouble("latitude") else {
+            call.reject("\"latitude\" is required")
+            return
+        }
+        guard let longitude = call.getDouble("longitude") else {
+            call.reject("\"longitude\" is required")
+            return
+        }
+        guard latitude >= -90 && latitude <= 90 else {
+            call.reject("\"latitude\" must be between -90 and 90")
+            return
+        }
+        guard longitude >= -180 && longitude <= 180 else {
+            call.reject("\"longitude\" must be between -180 and 180")
+            return
+        }
+
+        do {
+            try implementation.setUserLocation(
+                latitude: latitude,
+                longitude: longitude,
+                accuracy: call.getDouble("accuracy"),
+                altitude: call.getDouble("altitude")
+            )
+            call.resolve()
+        } catch {
+            call.reject(error.localizedDescription, nil, error)
+        }
+    }
+
+    @objc func trackLocation(_ call: CAPPluginCall) {
+        do {
+            let watchId = try implementation.trackLocation(
+                enableHighAccuracy: call.getBool("enableHighAccuracy") ?? false,
+                timeout: call.getDouble("timeout") ?? 10000,
+                maximumAge: call.getDouble("maximumAge") ?? 0,
+                minUpdateIntervalMs: call.getDouble("minUpdateIntervalMs") ?? 5000
+            )
+            call.resolve(["watchId": watchId])
+        } catch {
+            call.reject(error.localizedDescription, nil, error)
+        }
+    }
+
+    @objc func stopTrackingLocation(_ call: CAPPluginCall) {
+        guard let watchId = call.getString("watchId"), !watchId.isEmpty else {
+            call.reject("\"watchId\" is required")
+            return
+        }
+
+        do {
+            try implementation.stopTrackingLocation(watchId: watchId)
+            call.resolve()
+        } catch {
+            call.reject(error.localizedDescription, nil, error)
+        }
+    }
+
+    @objc func startGeofences(_ call: CAPPluginCall) {
+        let requestPermissions = call.getBool("requestPermissions") ?? true
+
+        do {
+            try implementation.startGeofences(requestPermissions: requestPermissions)
+            call.resolve()
+        } catch {
+            call.reject(error.localizedDescription, nil, error)
+        }
+    }
+
+    @objc func stopGeofences(_ call: CAPPluginCall) {
+        do {
+            try implementation.stopGeofences()
+            call.resolve()
+        } catch {
+            call.reject(error.localizedDescription, nil, error)
+        }
+    }
+
+    @objc func launchInAppMessage(_ call: CAPPluginCall) {
+        do {
+            try implementation.launchInAppMessage(
+                fetchRemoteMessages: call.getBool("fetchRemoteMessages") ?? false,
+                timeout: call.getDouble("timeout") ?? 3000
+            )
+            call.resolve()
+        } catch {
+            call.reject(error.localizedDescription, nil, error)
+        }
+    }
+
+    @objc func logAppDownloaded(_ call: CAPPluginCall) {
+        do {
+            try implementation.logAppDownloaded(platform: call.getString("platform") ?? "iOS")
             call.resolve()
         } catch {
             call.reject(error.localizedDescription, nil, error)

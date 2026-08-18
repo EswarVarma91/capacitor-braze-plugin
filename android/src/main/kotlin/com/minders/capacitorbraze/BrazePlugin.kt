@@ -397,4 +397,137 @@ class BrazePlugin : Plugin() {
             call.reject("Failed to log order refunded event: ${e.message}", e)
         }
     }
+
+    // MARK: - Priority 1 Features (v2.0)
+
+    @PluginMethod
+    fun registerPushToken(call: PluginCall) {
+        val token = call.getString("token")
+        if (token == null || token.isEmpty()) {
+            call.reject("\"token\" is required")
+            return
+        }
+
+        try {
+            implementation.registerPushToken(context, token)
+            call.resolve()
+        } catch (e: Exception) {
+            call.reject("Failed to register push token: ${e.message}", e)
+        }
+    }
+
+    @PluginMethod
+    fun setUserLocation(call: PluginCall) {
+        val latitude = call.getDouble("latitude")
+        val longitude = call.getDouble("longitude")
+
+        if (latitude == null) {
+            call.reject("\"latitude\" is required")
+            return
+        }
+        if (longitude == null) {
+            call.reject("\"longitude\" is required")
+            return
+        }
+
+        if (latitude < -90 || latitude > 90) {
+            call.reject("\"latitude\" must be between -90 and 90")
+            return
+        }
+        if (longitude < -180 || longitude > 180) {
+            call.reject("\"longitude\" must be between -180 and 180")
+            return
+        }
+
+        try {
+            implementation.setUserLocation(
+                context,
+                latitude,
+                longitude,
+                call.getDouble("accuracy"),
+                call.getDouble("altitude")
+            )
+            call.resolve()
+        } catch (e: Exception) {
+            call.reject("Failed to set user location: ${e.message}", e)
+        }
+    }
+
+    @PluginMethod
+    fun trackLocation(call: PluginCall) {
+        try {
+            val watchId = implementation.trackLocation(
+                context,
+                call.getBoolean("enableHighAccuracy", false),
+                call.getDouble("timeout", 10000.0).toLong(),
+                call.getDouble("maximumAge", 0.0).toLong(),
+                call.getDouble("minUpdateIntervalMs", 5000.0).toLong()
+            )
+            val result = com.getcapacitor.JSObject()
+            result.put("watchId", watchId)
+            call.resolve(result)
+        } catch (e: Exception) {
+            call.reject("Failed to track location: ${e.message}", e)
+        }
+    }
+
+    @PluginMethod
+    fun stopTrackingLocation(call: PluginCall) {
+        val watchId = call.getString("watchId")
+        if (watchId == null || watchId.isEmpty()) {
+            call.reject("\"watchId\" is required")
+            return
+        }
+
+        try {
+            implementation.stopTrackingLocation(context, watchId)
+            call.resolve()
+        } catch (e: Exception) {
+            call.reject("Failed to stop tracking location: ${e.message}", e)
+        }
+    }
+
+    @PluginMethod
+    fun startGeofences(call: PluginCall) {
+        try {
+            val requestPermissions = call.getBoolean("requestPermissions", true)
+            implementation.startGeofences(context, requestPermissions)
+            call.resolve()
+        } catch (e: Exception) {
+            call.reject("Failed to start geofences: ${e.message}", e)
+        }
+    }
+
+    @PluginMethod
+    fun stopGeofences(call: PluginCall) {
+        try {
+            implementation.stopGeofences(context)
+            call.resolve()
+        } catch (e: Exception) {
+            call.reject("Failed to stop geofences: ${e.message}", e)
+        }
+    }
+
+    @PluginMethod
+    fun launchInAppMessage(call: PluginCall) {
+        try {
+            val fetchRemoteMessages = call.getBoolean("fetchRemoteMessages", false)
+            val timeout = call.getDouble("timeout", 3000.0).toLong()
+            implementation.launchInAppMessage(context, fetchRemoteMessages, timeout)
+            call.resolve()
+        } catch (e: Exception) {
+            call.reject("Failed to launch in-app message: ${e.message}", e)
+        }
+    }
+
+    @PluginMethod
+    fun logAppDownloaded(call: PluginCall) {
+        try {
+            val platform = call.getString("platform") ?: "Android"
+            implementation.logAppDownloaded(context, platform)
+            call.resolve()
+        } catch (e: Exception) {
+            call.reject("Failed to log app downloaded: ${e.message}", e)
+        }
+    }
 }
